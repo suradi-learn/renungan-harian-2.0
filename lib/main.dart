@@ -15,6 +15,23 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   bool isFavorite = false;
 
+  List<String> daftarRenungan = [
+    'Percaya kepada Tuhan',
+    'Hidup dalam Kasih',
+    'Jangan Takut',
+  ];
+
+  void toggleFavorite() {
+    debugPrint('Tombol Favorit ditekan');
+
+    debugPrint(daftarRenungan[0]);
+    debugPrint(daftarRenungan[1]);
+
+    setState(() {
+      isFavorite = !isFavorite;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -46,6 +63,14 @@ class _MyAppState extends State<MyApp> {
               crossAxisAlignment: CrossAxisAlignment.center,
 
               children: [
+                Image.asset(
+                  'assets/images/master.png',
+                  width: 150,
+                  height: 100,
+                  fit: BoxFit.contain,
+                ),
+
+                const SizedBox(height: 10),
                 // Judul aplikasi
                 const Text(
                   'RENUNGAN HARIAN',
@@ -98,30 +123,52 @@ class _MyAppState extends State<MyApp> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     IconButton(
-                      onPressed: () {
-                        setState(() {
-                          isFavorite = !isFavorite;
-                        });
-                      },
+                      onPressed: toggleFavorite,
                       icon: Icon(
                         isFavorite ? Icons.favorite : Icons.favorite_border,
                         color: Colors.red,
                         size: 24,
                       ),
                     ),
-                    SizedBox(width: 8),
 
-                    Text(
+                    const SizedBox(width: 8),
+
+                    const Text(
                       'Favorit',
                       style: TextStyle(fontSize: 18, color: Colors.black87),
                     ),
                   ],
+                ), // Penutup Row
+
+                const SizedBox(height: 20),
+
+                const Text(
+                  'DAFTAR RENUNGAN',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
+
+                const SizedBox(height: 10),
+
+                SizedBox(
+                  height: 150,
+                  child: ListView.builder(
+                    itemCount: daftarRenungan.length,
+                    itemBuilder: (context, index) {
+                      return ListTile(
+                        leading: const Icon(
+                          Icons.menu_book,
+                          color: Colors.green,
+                        ),
+                        title: Text(daftarRenungan[index]),
+                      );
+                    },
+                  ),
+                ), // Penutup SizedBox
+              ], // Penutup children milik Column
+            ), // Penutup Column
+          ), // Penutup Container
+        ), // Penutup Center
+      ), // Penutup Scaffold
+    ); // Penutup MaterialApp
+  } // Penutup build()
+} // Penutup _MyAppState

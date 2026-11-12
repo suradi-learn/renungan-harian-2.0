@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Database Alkitab AYT - disimpan secara lokal
+/assets/database/*.db

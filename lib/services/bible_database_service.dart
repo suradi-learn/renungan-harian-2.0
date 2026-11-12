@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:renungan_harian_flutter/models/bible_book.dart';
+import 'package:renungan_harian_flutter/models/bible_book_names.dart';
 
 class BibleDatabaseService {
   static Database? _database;
@@ -49,6 +51,26 @@ class BibleDatabaseService {
       whereArgs: [book, chapter],
       orderBy: 'verse ASC',
     );
+  }
+
+  static Future<List<BibleBook>> getBooks() async {
+    final db = await database;
+
+    final results = await db.rawQuery('''
+    SELECT
+      book,
+      abbr,
+      COUNT(DISTINCT chapter) AS total_chapters
+    FROM bible_verses
+    GROUP BY book, abbr
+    ORDER BY book ASC
+  ''');
+
+    return results.map((row) {
+      final bookId = row['book'] as int;
+
+      return BibleBook.fromMap(row, name: BibleBookNames.getName(bookId));
+    }).toList();
   }
 
   static Future<void> closeDatabase() async {

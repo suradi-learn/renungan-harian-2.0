@@ -4,6 +4,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'screens/bible/bible_books_screen.dart';
+
 void main() {
   runApp(const MyApp());
 }
@@ -154,7 +156,7 @@ class _MyAppState extends State<MyApp> {
                     }
 
                     // Kondisi 2: Terjadi kesalahan
-                   if (snapshot.hasError) {
+                    if (snapshot.hasError) {
                       return Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -277,7 +279,36 @@ class _MyAppState extends State<MyApp> {
                       );
                     },
                   ),
-                ), // Penutup SizedBox
+                ),
+
+                const SizedBox(height: 20),
+
+               const SizedBox(height: 20),
+
+                Builder(
+                  builder: (navigatorContext) {
+                    return SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            navigatorContext,
+                            MaterialPageRoute(
+                              builder: (context) => const BibleBooksScreen(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.menu_book),
+                        label: const Text('Baca Alkitab'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blue,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ], // Penutup children milik Column
             ), // Penutup Column
           ), // Penutup Container
@@ -285,4 +316,4 @@ class _MyAppState extends State<MyApp> {
       ), // Penutup Scaffold
     ); // Penutup MaterialApp
   } // Penutup build()
-} // Penutup _MyAppState
+} // Penutup _MyAppStateconst SizedBox(height: 20),

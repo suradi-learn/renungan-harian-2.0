@@ -6,8 +6,10 @@ import 'package:http/http.dart' as http;
 
 import 'screens/bible/bible_books_screen.dart';
 
+import 'screens/dashboard/dashboard_screen.dart';
+
 void main() {
-  runApp(const MyApp());
+  runApp(const AppRoot());
 }
 
 Future<Map<String, dynamic>?> cekRenunganHariIni() async {
@@ -316,4 +318,21 @@ class _MyAppState extends State<MyApp> {
       ), // Penutup Scaffold
     ); // Penutup MaterialApp
   } // Penutup build()
-} // Penutup _MyAppStateconst SizedBox(height: 20),
+} 
+
+class AppRoot extends StatelessWidget {
+  const AppRoot({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Renungan Harian 2.0',
+      home: const DashboardScreen(),
+      routes: {
+        '/renungan': (context) => const MyApp(),
+      },
+    );
+  }
+}
+  // Penutup _MyAppStateconst SizedBox(height: 20),

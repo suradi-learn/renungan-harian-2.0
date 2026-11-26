@@ -1,30 +1,42 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:renungan_harian_flutter/main.dart';
+import 'package:renungan_harian_flutter/screens/dashboard/dashboard_screen.dart';
+import 'package:renungan_harian_flutter/widgets/feature_card.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Dashboard berhasil ditampilkan', (WidgetTester tester) async {
+    await tester.pumpWidget(const AppRoot());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(find.text('Renungan Harian 2.0'), findsOneWidget);
+    expect(find.text('Fitur Utama'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('Dashboard memiliki empat kartu fitur utama', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const AppRoot());
+
+    expect(find.byType(FeatureCard), findsNWidgets(4));
+
+    expect(find.text('Renungan Harian'), findsOneWidget);
+    expect(find.text('Tumbuh dalam Kasih'), findsNWidgets(2));
+    expect(find.text('Baca Alkitab 365 Hari'), findsOneWidget);
+    expect(find.text('Favorit Saya'), findsOneWidget);
+  });
+
+  testWidgets('Fitur yang belum tersedia menampilkan notifikasi', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const AppRoot());
+
+    final favoriteCard = find.widgetWithText(FeatureCard, 'Favorit Saya');
+
+    await tester.ensureVisible(favoriteCard);
+    await tester.tap(favoriteCard);
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Fitur sedang dikembangkan'), findsOneWidget);
   });
 }

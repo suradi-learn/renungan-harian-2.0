@@ -50,30 +50,71 @@ Widget buildTestApp(DevotionalViewModel viewModel) {
 
 void main() {
   group('Devotional Consumer Widget', () {
-    testWidgets('Consumer menampilkan renungan setelah data berhasil dimuat', (
+    // TEST 1: Kondisi awal
+    testWidgets('Consumer menampilkan indikator loading pada kondisi awal', (
       tester,
     ) async {
       final viewModel = DevotionalViewModel(
-        DevotionalRepository(FakeDevotionalService(data: [sampleDevotional])),
+        DevotionalRepository(FakeDevotionalService()),
       );
 
       addTearDown(viewModel.dispose);
 
-      await viewModel.loadTodayDevotional(date: DateTime(2026, 11, 26));
-
       await tester.pumpWidget(buildTestApp(viewModel));
 
-      await tester.pumpAndSettle();
-
-      expect(find.text(sampleDevotional.verseReference), findsOneWidget);
-
-      expect(find.text(sampleDevotional.verseText), findsOneWidget);
-
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     });
 
+    // TEST 2: Data renungan berhasil dimuat
+    testWidgets(
+      'Consumer menampilkan seluruh data renungan setelah berhasil dimuat',
+      (tester) async {
+        final viewModel = DevotionalViewModel(
+          DevotionalRepository(FakeDevotionalService(data: [sampleDevotional])),
+        );
+
+        addTearDown(viewModel.dispose);
+
+        await viewModel.loadTodayDevotional(date: DateTime(2026, 11, 26));
+
+        await tester.pumpWidget(buildTestApp(viewModel));
+
+        await tester.pumpAndSettle();
+
+        // Judul halaman
+        expect(find.text('Renungan Harian'), findsOneWidget);
+
+        // Judul renungan
+        expect(find.text(sampleDevotional.title), findsOneWidget);
+
+        // Referensi ayat
+        expect(find.text(sampleDevotional.verseReference), findsOneWidget);
+
+        // Teks ayat
+        expect(find.text(sampleDevotional.verseText), findsOneWidget);
+
+        // Judul bagian isi renungan
+        expect(find.text('Renungan Hari Ini'), findsOneWidget);
+
+        // Isi renungan
+        expect(find.text(sampleDevotional.content), findsOneWidget);
+
+        // Kalimat penutup
+        expect(find.text(sampleDevotional.closing), findsOneWidget);
+
+        // Tanggal renungan
+        expect(find.text('Tanggal Renungan: 26 November'), findsOneWidget);
+
+        // Loading sudah tidak ditampilkan
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    // TEST 3: Renungan tidak tersedia
     testWidgets('Consumer menampilkan pesan ketika renungan tidak tersedia', (
       tester,
     ) async {
@@ -94,6 +135,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    // TEST 4: Error dan retry
     testWidgets('Consumer menampilkan error dan berhasil melakukan retry', (
       tester,
     ) async {
@@ -126,10 +168,13 @@ void main() {
       expect(find.text('Coba Lagi'), findsNothing);
 
       expect(service.requestCount, 2);
+
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Consumer memperbarui ikon ketika tombol favorit ditekan', (
+    // TEST 5: Tampilan ikon Favorit
+    // Interaksi dan persistensi akan diuji pada US-13
+    testWidgets('Consumer menampilkan ikon Favorit sesuai desain referensi', (
       tester,
     ) async {
       final viewModel = DevotionalViewModel(
@@ -144,27 +189,67 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+      final favoriteFinder = find.widgetWithIcon(
+        IconButton,
+        Icons.favorite_border_rounded,
+      );
 
-      await tester.ensureVisible(find.byIcon(Icons.favorite_border));
+      expect(favoriteFinder, findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.favorite_border));
+      final favoriteButton = tester.widget<IconButton>(favoriteFinder);
 
-      await tester.pumpAndSettle();
-
-      expect(viewModel.isFavorite, isTrue);
-
-      expect(find.byIcon(Icons.favorite), findsOneWidget);
-
-      await tester.tap(find.byIcon(Icons.favorite));
-
-      await tester.pumpAndSettle();
+      // Favorit belum diaktifkan pada US-01
+      expect(favoriteButton.onPressed, isNull);
 
       expect(viewModel.isFavorite, isFalse);
 
-      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
-
       expect(tester.takeException(), isNull);
     });
+
+    // TEST 6: Tombol fitur User Story berikutnya
+    testWidgets(
+      'Consumer menampilkan tombol Tulis Refleksi dan Renungan Sebelumnya',
+      (tester) async {
+        final viewModel = DevotionalViewModel(
+          DevotionalRepository(FakeDevotionalService(data: [sampleDevotional])),
+        );
+
+        addTearDown(viewModel.dispose);
+
+        await viewModel.loadTodayDevotional(date: DateTime(2026, 11, 26));
+
+        await tester.pumpWidget(buildTestApp(viewModel));
+
+        await tester.pumpAndSettle();
+
+        final reflectionFinder = find.widgetWithText(
+          ElevatedButton,
+          'Tulis Refleksi',
+        );
+
+        final previousFinder = find.widgetWithText(
+          ElevatedButton,
+          'Renungan Sebelumnya',
+        );
+
+        expect(reflectionFinder, findsOneWidget);
+
+        expect(previousFinder, findsOneWidget);
+
+        final reflectionButton = tester.widget<ElevatedButton>(
+          reflectionFinder,
+        );
+
+        final previousButton = tester.widget<ElevatedButton>(previousFinder);
+
+        // Tulis Refleksi akan diaktifkan pada US-04
+        expect(reflectionButton.onPressed, isNull);
+
+        // Renungan Sebelumnya akan diaktifkan pada US-02
+        expect(previousButton.onPressed, isNull);
+
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

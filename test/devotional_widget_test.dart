@@ -245,8 +245,8 @@ void main() {
         // Tulis Refleksi akan diaktifkan pada US-04
         expect(reflectionButton.onPressed, isNull);
 
-        // Renungan Sebelumnya akan diaktifkan pada US-02
-        expect(previousButton.onPressed, isNull);
+        // Renungan Sebelumnya sudah diaktifkan pada US-02
+        expect(previousButton.onPressed, isNotNull);
 
         expect(tester.takeException(), isNull);
       },

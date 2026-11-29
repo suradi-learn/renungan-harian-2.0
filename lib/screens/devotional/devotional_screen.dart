@@ -55,13 +55,14 @@ class DevotionalScreen extends StatelessWidget {
             ],
           ),
 
-          body: _buildBody(viewModel, cardColor, titleColor),
+          body: _buildBody(context, viewModel, cardColor, titleColor),
         );
       },
     );
   }
 
   Widget _buildBody(
+    BuildContext context,
     DevotionalViewModel viewModel,
     Color cardColor,
     Color titleColor,
@@ -99,6 +100,7 @@ class DevotionalScreen extends StatelessWidget {
 
       case DevotionalState.success:
         return _buildDevotionalContent(
+          context,
           viewModel.devotional!,
           cardColor,
           titleColor,
@@ -107,6 +109,7 @@ class DevotionalScreen extends StatelessWidget {
   }
 
   Widget _buildDevotionalContent(
+    BuildContext context,
     Devotional devotional,
     Color cardColor,
     Color titleColor,
@@ -284,7 +287,9 @@ class DevotionalScreen extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: null,
+              onPressed: () {
+                Navigator.pushNamed(context, '/renungan-sebelumnya');
+              },
               icon: const Icon(Icons.history),
               label: const Text('Renungan Sebelumnya'),
               style: ElevatedButton.styleFrom(

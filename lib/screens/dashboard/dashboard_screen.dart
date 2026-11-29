@@ -82,7 +82,7 @@ class DashboardScreen extends StatelessWidget {
                     icon: Icons.favorite,
                     color: Colors.pink,
                     onTap: () {
-                      showComingSoon(context);
+                      Navigator.pushNamed(context, '/tumbuh-dalam-kasih');
                     },
                   ),
 

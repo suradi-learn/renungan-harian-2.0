@@ -63,7 +63,9 @@ flutter:
   assets:
     - assets/images/
     - assets/images/dashboard/
+    - assets/images/tumbuh_dalam_kasih/
     - assets/database/alkitab_ayt.db
+    - assets/database/tumbuh_dalam_kasih_flutter.json
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

@@ -242,8 +242,8 @@ void main() {
 
         final previousButton = tester.widget<ElevatedButton>(previousFinder);
 
-        // Tulis Refleksi akan diaktifkan pada US-04
-        expect(reflectionButton.onPressed, isNull);
+        // Tulis Refleksi sudah diaktifkan pada US-04
+        expect(reflectionButton.onPressed, isNotNull);
 
         // Renungan Sebelumnya sudah diaktifkan pada US-02
         expect(previousButton.onPressed, isNotNull);

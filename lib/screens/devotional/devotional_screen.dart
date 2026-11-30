@@ -261,7 +261,13 @@ class DevotionalScreen extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: null,
+              onPressed: () {
+                Navigator.pushNamed(
+                  context,
+                  '/tulis-refleksi',
+                  arguments: devotional.id,
+                );
+              },
               icon: const Icon(Icons.edit_note_rounded),
               label: const Text('Tulis Refleksi'),
               style: ElevatedButton.styleFrom(

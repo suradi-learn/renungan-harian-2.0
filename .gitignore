@@ -47,5 +47,8 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# Database Alkitab AYT - disimpan secara lokal
+# Abaikan file database lokal
 /assets/database/*.db
+
+# Sertakan database Alkitab AYT beserta dokumentasi lisensi
+!/assets/database/alkitab_ayt.db

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
+import 'models/journal_entry.dart';
 
 import 'repositories/devotional_repository.dart';
 import 'repositories/journal_repository.dart';
@@ -8,7 +11,9 @@ import 'repositories/tumbuh_dalam_kasih_repository.dart';
 import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/devotional/devotional_screen.dart';
 import 'screens/devotional/devotional_list_screen.dart';
+import 'screens/journal/journal_detail_screen.dart';
 import 'screens/journal/journal_editor_screen.dart';
+import 'screens/journal/journal_list_screen.dart';
 import 'screens/tumbuh_dalam_kasih/tumbuh_dalam_kasih_screen.dart';
 
 import 'services/devotional_service.dart';
@@ -21,18 +26,35 @@ import 'viewmodels/journal_viewmodel.dart';
 import 'viewmodels/tumbuh_dalam_kasih_viewmodel.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Mengatur tampilan status bar Android.
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+    ),
+  );
+
   runApp(const AppRoot());
 }
 
 class AppRoot extends StatelessWidget {
-  const AppRoot({super.key});
+  final JournalService? journalService;
+
+  const AppRoot({super.key, this.journalService});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // US-04: JournalService tingkat aplikasi.
-        Provider<JournalService>(create: (_) => JournalService()),
+        // JournalService tingkat aplikasi.
+        // Mendukung dependency injection untuk automated testing.
+        if (journalService != null)
+          Provider<JournalService>.value(value: journalService!)
+        else
+          Provider<JournalService>(create: (_) => JournalService()),
 
         // US-04: JournalRepository tingkat aplikasi.
         Provider<JournalRepository>(
@@ -90,6 +112,43 @@ class AppRoot extends StatelessWidget {
                   JournalViewModel(context.read<JournalRepository>()),
 
               child: JournalEditorScreen(devotionalId: devotionalId),
+            );
+          },
+
+          // US-05: Daftar Jurnal Refleksi
+          '/jurnal': (context) {
+            return ChangeNotifierProvider<JournalViewModel>(
+              create: (context) =>
+                  JournalViewModel(context.read<JournalRepository>())
+                    ..loadJournals(),
+
+              child: const JournalListScreen(),
+            );
+          },
+
+          // US-05: Detail Jurnal Refleksi
+          '/detail-jurnal': (context) {
+            final journalId = ModalRoute.of(context)!.settings.arguments as int;
+
+            return ChangeNotifierProvider<JournalViewModel>(
+              create: (context) =>
+                  JournalViewModel(context.read<JournalRepository>())
+                    ..loadJournalById(journalId),
+
+              child: JournalDetailScreen(journalId: journalId),
+            );
+          },
+
+          // US-05: Edit Jurnal Refleksi
+          '/edit-jurnal': (context) {
+            final journal =
+                ModalRoute.of(context)!.settings.arguments as JournalEntry;
+
+            return ChangeNotifierProvider<JournalViewModel>(
+              create: (context) =>
+                  JournalViewModel(context.read<JournalRepository>()),
+
+              child: JournalEditorScreen(journal: journal),
             );
           },
         },

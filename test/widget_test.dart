@@ -23,7 +23,7 @@ void main() {
     expect(find.text('Renungan Harian'), findsOneWidget);
     expect(find.text('Tumbuh dalam Kasih'), findsNWidgets(2));
     expect(find.text('Baca Alkitab 365 Hari'), findsOneWidget);
-    expect(find.text('Favorit Saya'), findsOneWidget);
+    expect(find.text('Renungan Favorit'), findsOneWidget);
   });
 
   testWidgets('Fitur yang belum tersedia menampilkan notifikasi', (
@@ -31,7 +31,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const AppRoot());
 
-    final favoriteCard = find.widgetWithText(FeatureCard, 'Favorit Saya');
+    final favoriteCard = find.widgetWithText(FeatureCard, 'Renungan Favorit');
 
     await tester.ensureVisible(favoriteCard);
     await tester.tap(favoriteCard);

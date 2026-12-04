@@ -38,6 +38,7 @@ dependencies:
   sqflite: ^2.4.6
   path: ^1.9.1
   provider: ^6.1.5+1
+  font_awesome_flutter: 11.0.0
 
 dev_dependencies:
   flutter_test:

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class HeaderCurveClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {
-    const double curveDepth = 35;
+    const double curveDepth = 25;
 
     final double curveTop = size.height - curveDepth;
 

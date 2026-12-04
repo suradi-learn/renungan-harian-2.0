@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/journal_entry.dart';
 import '../../viewmodels/journal_viewmodel.dart';
 
 class JournalEditorScreen extends StatefulWidget {
   final int? devotionalId;
+  final JournalEntry? journal;
 
-  const JournalEditorScreen({super.key, this.devotionalId});
+  const JournalEditorScreen({super.key, this.devotionalId, this.journal});
 
   @override
   State<JournalEditorScreen> createState() => _JournalEditorScreenState();
@@ -23,7 +25,20 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
 
   final _contentController = TextEditingController();
 
-  // Menyimpan jurnal melalui ViewModel.
+  // Menentukan apakah editor berada dalam mode edit.
+  bool get isEditMode => widget.journal != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (isEditMode) {
+      _titleController.text = widget.journal!.title;
+      _contentController.text = widget.journal!.content;
+    }
+  }
+
+  // Menyimpan atau memperbarui jurnal melalui ViewModel.
   Future<void> _saveJournal() async {
     final viewModel = context.read<JournalViewModel>();
 
@@ -33,18 +48,47 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
       return;
     }
 
-    final success = await viewModel.createJournal(
-      devotionalId: widget.devotionalId,
-      title: _titleController.text,
-      content: _contentController.text,
-    );
+    bool success;
+
+    if (isEditMode) {
+      final journalId = widget.journal!.id;
+
+      if (journalId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('ID jurnal tidak tersedia.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+
+        return;
+      }
+
+      // UPDATE: Memperbarui jurnal yang sudah tersedia.
+      success = await viewModel.updateJournal(
+        id: journalId,
+        title: _titleController.text,
+        content: _contentController.text,
+      );
+    } else {
+      // CREATE: Menyimpan jurnal baru.
+      success = await viewModel.createJournal(
+        devotionalId: widget.devotionalId,
+        title: _titleController.text,
+        content: _contentController.text,
+      );
+    }
 
     if (!mounted) return;
 
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Jurnal refleksi berhasil disimpan.'),
+        SnackBar(
+          content: Text(
+            isEditMode
+                ? 'Jurnal refleksi berhasil diperbarui.'
+                : 'Jurnal refleksi berhasil disimpan.',
+          ),
           backgroundColor: darkGreen,
         ),
       );
@@ -54,7 +98,10 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            viewModel.errorMessage ?? 'Gagal menyimpan jurnal refleksi.',
+            viewModel.errorMessage ??
+                (isEditMode
+                    ? 'Gagal memperbarui jurnal refleksi.'
+                    : 'Gagal menyimpan jurnal refleksi.'),
           ),
           backgroundColor: Colors.red,
         ),
@@ -76,7 +123,7 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
       backgroundColor: backgroundCream,
 
       appBar: AppBar(
-        title: const Text('Jurnal Refleksi'),
+        title: Text(isEditMode ? 'Edit Jurnal' : 'Jurnal Refleksi'),
         centerTitle: true,
         backgroundColor: darkGreen,
         foregroundColor: Colors.white,
@@ -95,9 +142,11 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
 
                   children: [
-                    const Text(
-                      'Tuliskan Refleksi Anda',
-                      style: TextStyle(
+                    Text(
+                      isEditMode
+                          ? 'Edit Refleksi Anda'
+                          : 'Tuliskan Refleksi Anda',
+                      style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: darkGreen,
@@ -202,6 +251,8 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
                         label: Text(
                           viewModel.isSaving
                               ? 'Menyimpan...'
+                              : isEditMode
+                              ? 'Simpan Perubahan'
                               : 'Simpan Refleksi',
                         ),
 

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'header_curve.dart';
 
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+
 class DashboardHeader extends StatelessWidget {
   const DashboardHeader({super.key});
 
@@ -20,7 +22,7 @@ class DashboardHeader extends StatelessWidget {
             left: 0,
             right: 0,
             child: SizedBox(
-              height: 175,
+              height: 190,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -58,8 +60,13 @@ class DashboardHeader extends StatelessWidget {
                     left: 0,
                     right: 0,
                     child: Column(
-                      children: const [
-                        Icon(Icons.auto_stories, size: 38, color: Colors.white),
+                      children: [
+                        Image.asset(
+                          'assets/images/dashboard/IconHP.png',
+                          width: 50,
+                          height: 50,
+                          fit: BoxFit.contain,
+                        ),
 
                         SizedBox(height: 6),
 
@@ -67,9 +74,9 @@ class DashboardHeader extends StatelessWidget {
                           'Renungan Harian 2.0',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 20,
+                            fontSize: 25,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: Color(0xFFE9C46A),
                           ),
                         ),
 
@@ -119,14 +126,20 @@ class DashboardHeader extends StatelessWidget {
 
                 const SizedBox(height: 5),
 
-                const Text(
-                  'suraditanadi@gmail.com',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF064E3B),
-                    fontWeight: FontWeight.w500,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const FaIcon(
+                      FontAwesomeIcons.github,
+                      size: 15,
+                      color: Color(0xFF00513C),
+                    ),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'suradi.learn@gmail.com',
+                      style: TextStyle(fontSize: 13, color: Color(0xFF00513C)),
+                    ),
+                  ],
                 ),
               ],
             ),

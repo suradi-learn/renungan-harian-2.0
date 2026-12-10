@@ -1,0 +1,236 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/bible_reading_plan.dart';
+import '../../viewmodels/bible_reading_plan_viewmodel.dart';
+
+class ReadingPlanScreen extends StatelessWidget {
+  const ReadingPlanScreen({super.key});
+
+  static const Color darkGreen = Color(0xFF00513C);
+  static const Color gold = Color(0xFFE9C46A);
+  static const Color backgroundCream = Color(0xFFF8F5EE);
+  static const Color lightGreen = Color(0xFFE4EFE8);
+  static const Color borderGreen = Color(0xFFB7D3C3);
+
+  // ============================================================
+  // HALAMAN UTAMA BACA ALKITAB 365 HARI
+  // ============================================================
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: backgroundCream,
+
+      appBar: AppBar(
+        title: const Text('Baca Alkitab 365 Hari'),
+        backgroundColor: darkGreen,
+        foregroundColor: Colors.white,
+      ),
+
+      body: Consumer<BibleReadingPlanViewModel>(
+        builder: (context, viewModel, child) {
+          return _buildBody(viewModel);
+        },
+      ),
+    );
+  }
+
+  // ============================================================
+  // STATE MANAGEMENT
+  // ============================================================
+
+  Widget _buildBody(BibleReadingPlanViewModel viewModel) {
+    switch (viewModel.state) {
+      case BibleReadingPlanState.initial:
+      case BibleReadingPlanState.loading:
+        return const Center(child: CircularProgressIndicator());
+
+      case BibleReadingPlanState.empty:
+        return _buildEmptyState(viewModel);
+
+      case BibleReadingPlanState.error:
+        return _buildErrorState(viewModel);
+
+      case BibleReadingPlanState.success:
+        return _buildReadingPlanList(viewModel);
+    }
+  }
+
+  // ============================================================
+  // EMPTY STATE
+  // ============================================================
+
+  Widget _buildEmptyState(BibleReadingPlanViewModel viewModel) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Rencana bacaan Alkitab belum tersedia.',
+              textAlign: TextAlign.center,
+            ),
+
+            const SizedBox(height: 16),
+
+            _buildRetryButton(viewModel),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // ERROR STATE
+  // ============================================================
+
+  Widget _buildErrorState(BibleReadingPlanViewModel viewModel) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              viewModel.errorMessage ?? 'Gagal memuat rencana bacaan Alkitab.',
+              textAlign: TextAlign.center,
+            ),
+
+            const SizedBox(height: 16),
+
+            _buildRetryButton(viewModel),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // TOMBOL COBA LAGI
+  // ============================================================
+
+  Widget _buildRetryButton(BibleReadingPlanViewModel viewModel) {
+    return ElevatedButton.icon(
+      onPressed: () {
+        viewModel.loadPlans();
+      },
+
+      icon: const Icon(Icons.refresh),
+
+      label: const Text('Coba Lagi'),
+
+      style: ElevatedButton.styleFrom(
+        backgroundColor: darkGreen,
+        foregroundColor: gold,
+      ),
+    );
+  }
+
+  // ============================================================
+  // DAFTAR PERIODE BACAAN
+  // ============================================================
+
+  Widget _buildReadingPlanList(BibleReadingPlanViewModel viewModel) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+
+      children: [
+        const Text(
+          'Daftar Periode Bacaan',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: darkGreen,
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        for (
+          var periodIndex = 0;
+          periodIndex < viewModel.totalPeriods;
+          periodIndex++
+        )
+          _buildPeriod(periodIndex, viewModel),
+
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  // ============================================================
+  // CARD PERIODE BACAAN
+  // ============================================================
+
+  Widget _buildPeriod(int periodIndex, BibleReadingPlanViewModel viewModel) {
+    final startDay = viewModel.getPeriodStartDay(periodIndex);
+
+    final endDay = viewModel.getPeriodEndDay(periodIndex);
+
+    final periodPlans = viewModel.getPlansByPeriod(periodIndex);
+
+    return Card(
+      color: lightGreen,
+      elevation: 2,
+      margin: const EdgeInsets.only(bottom: 10),
+
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: borderGreen, width: 1),
+      ),
+
+      clipBehavior: Clip.antiAlias,
+
+      child: ExpansionTile(
+        key: PageStorageKey('period_$periodIndex'),
+
+        iconColor: darkGreen,
+        collapsedIconColor: darkGreen,
+
+        leading: const Icon(Icons.calendar_month, color: darkGreen),
+
+        title: Text(
+          'Periode ${periodIndex + 1}',
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+            color: darkGreen,
+          ),
+        ),
+
+        subtitle: Text(
+          'Hari $startDay–$endDay • '
+          '${periodPlans.length} sesi',
+          style: const TextStyle(fontSize: 14, color: Colors.black87),
+        ),
+
+        children: periodPlans.map(_buildDayItem).toList(),
+      ),
+    );
+  }
+
+  // ============================================================
+  // ITEM SESI BACAAN HARIAN
+  //
+  // Navigasi detail akan ditambahkan pada US-07.
+  // Indikator penyelesaian akan ditambahkan pada US-08.
+  // ============================================================
+
+  Widget _buildDayItem(BibleReadingPlan plan) {
+    return ListTile(
+      title: Text(
+        'Hari ke-${plan.day}',
+        style: const TextStyle(color: darkGreen, fontWeight: FontWeight.w500),
+      ),
+
+      subtitle: Text(
+        '${plan.totalChapters} pasal • '
+        '${plan.totalVerses} ayat',
+      ),
+    );
+  }
+}

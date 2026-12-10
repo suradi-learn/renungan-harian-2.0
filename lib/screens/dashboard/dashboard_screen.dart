@@ -141,12 +141,7 @@ class DashboardScreen extends StatelessWidget {
                       color: Colors.blue,
 
                       onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const BibleBooksScreen(),
-                          ),
-                        );
+                        Navigator.pushNamed(context, '/baca-alkitab-365-hari');
                       },
                     ),
 

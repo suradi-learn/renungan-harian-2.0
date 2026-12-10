@@ -4,7 +4,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'package:renungan_harian_flutter/widgets/custom_bottom_nav.dart';
 
-// Warna sesuai desain CustomBottomNav proyek utama.
+// Konstanta warna untuk pengujian CustomBottomNav.
 const Color darkGreen = Color(0xFF00513C);
 const Color gold = Color(0xFFE9C46A);
 

@@ -17,14 +17,17 @@ class DailyReadingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<DailyReadingViewModel>(
       builder: (context, viewModel, child) {
-        return Scaffold(
-          backgroundColor: backgroundCream,
-          appBar: AppBar(
-            title: Text('Bacaan Hari ke-${viewModel.day}'),
-            backgroundColor: darkGreen,
-            foregroundColor: Colors.white,
+        return PopScope(
+          canPop: !viewModel.isSavingProgress,
+          child: Scaffold(
+            backgroundColor: backgroundCream,
+            appBar: AppBar(
+              title: Text('Bacaan Hari ke-${viewModel.day}'),
+              backgroundColor: darkGreen,
+              foregroundColor: Colors.white,
+            ),
+            body: _buildBody(context, viewModel),
           ),
-          body: _buildBody(context, viewModel),
         );
       },
     );
@@ -112,9 +115,94 @@ class DailyReadingScreen extends StatelessWidget {
             cardColor: gold,
           ),
 
+        if (viewModel.hasProgressRepository) ...[
+          const SizedBox(height: 12),
+          _buildCompletionButton(context, viewModel),
+        ],
+
         const SizedBox(height: 20),
       ],
     );
+  }
+
+  /// Menampilkan tombol penyelesaian bacaan harian.
+  Widget _buildCompletionButton(
+    BuildContext context,
+    DailyReadingViewModel viewModel,
+  ) {
+    if (viewModel.isProgressLoading || viewModel.isSavingProgress) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: Center(child: CircularProgressIndicator(color: darkGreen)),
+      );
+    }
+
+    if (!viewModel.isProgressLoaded) {
+      return Column(
+        children: [
+          Text(
+            viewModel.progressErrorMessage ??
+                'Status penyelesaian belum tersedia.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          ElevatedButton.icon(
+            onPressed: viewModel.loadProgress,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Coba Lagi'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: darkGreen,
+              foregroundColor: gold,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: viewModel.canToggleCompletion
+            ? () => _toggleCompletion(context, viewModel)
+            : null,
+        icon: Icon(
+          viewModel.isCompleted
+              ? Icons.check_circle
+              : Icons.check_circle_outline,
+        ),
+        label: Text(
+          viewModel.isCompleted ? 'Batalkan Selesai' : 'Tandai Selesai',
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: darkGreen,
+          foregroundColor: gold,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+        ),
+      ),
+    );
+  }
+
+  /// Mengubah status penyelesaian dan menampilkan notifikasi.
+  Future<void> _toggleCompletion(
+    BuildContext context,
+    DailyReadingViewModel viewModel,
+  ) async {
+    final success = await viewModel.toggleCompletion();
+
+    if (!context.mounted) return;
+
+    final message = success
+        ? viewModel.isCompleted
+              ? 'Bacaan harian ditandai selesai.'
+              : 'Status penyelesaian bacaan dibatalkan.'
+        : viewModel.progressErrorMessage ??
+              'Status penyelesaian tidak dapat diperbarui.';
+
+    final messenger = ScaffoldMessenger.of(context);
+
+    messenger.hideCurrentSnackBar();
+
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Card informasi hari, jumlah pasal, dan jumlah ayat.
@@ -186,6 +274,8 @@ class DailyReadingScreen extends StatelessWidget {
                 subtitle: Text('${reading.verses} ayat'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
+                  if (viewModel.isSavingProgress) return;
+
                   Navigator.push(
                     context,
                     MaterialPageRoute(

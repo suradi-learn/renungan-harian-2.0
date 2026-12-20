@@ -151,6 +151,27 @@ class ReadingPlanScreen extends StatelessWidget {
           ),
         ),
 
+        if (viewModel.hasProgressRepository && !viewModel.isProgressLoaded) ...[
+          if (viewModel.isProgressLoading)
+            const LinearProgressIndicator(color: darkGreen)
+          else
+            Column(
+              children: [
+                Text(
+                  viewModel.progressErrorMessage ??
+                      'Status penyelesaian belum tersedia.',
+                  textAlign: TextAlign.center,
+                ),
+                TextButton.icon(
+                  onPressed: viewModel.loadProgress,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Coba Lagi'),
+                  style: TextButton.styleFrom(foregroundColor: darkGreen),
+                ),
+              ],
+            ),
+        ],
+
         const SizedBox(height: 12),
 
         for (
@@ -216,7 +237,7 @@ class ReadingPlanScreen extends StatelessWidget {
         ),
 
         children: periodPlans
-            .map((plan) => _buildDayItem(context, plan))
+            .map((plan) => _buildDayItem(context, plan, viewModel))
             .toList(),
       ),
     );
@@ -226,15 +247,61 @@ class ReadingPlanScreen extends StatelessWidget {
   // ITEM SESI BACAAN HARIAN
   //
   // US-07: Navigasi menuju detail bacaan harian.
-  // Indikator penyelesaian akan ditambahkan pada US-08.
+  // US-08: Indikator status penyelesaian bacaan harian.
   // ============================================================
 
-  Widget _buildDayItem(BuildContext context, BibleReadingPlan plan) {
+  // Menampilkan indikator status penyelesaian bacaan.
+  Widget _buildCompletionIndicator(
+    BibleReadingPlan plan,
+    BibleReadingPlanViewModel viewModel,
+  ) {
+    if (!viewModel.isProgressLoaded) {
+      return const Icon(
+        Icons.help_outline,
+        color: Colors.grey,
+        semanticLabel: 'Status bacaan belum tersedia',
+      );
+    }
+
+    final isCompleted = viewModel.isDayCompleted(plan.day);
+
+    return Icon(
+      isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
+      color: isCompleted ? darkGreen : Colors.grey,
+      semanticLabel: isCompleted ? 'Bacaan selesai' : 'Bacaan belum selesai',
+    );
+  }
+
+  // Membuka detail bacaan dan memperbarui status saat kembali.
+  Future<void> _openDay(
+    BuildContext context,
+    BibleReadingPlan plan,
+    BibleReadingPlanViewModel viewModel,
+  ) async {
+    await Navigator.pushNamed(
+      context,
+      '/detail-bacaan-harian',
+      arguments: plan,
+    );
+
+    if (!context.mounted) return;
+
+    if (viewModel.hasProgressRepository) {
+      await viewModel.loadProgress();
+    }
+  }
+
+  Widget _buildDayItem(
+    BuildContext context,
+    BibleReadingPlan plan,
+    BibleReadingPlanViewModel viewModel,
+  ) {
     return ListTile(
+      leading: viewModel.hasProgressRepository
+          ? _buildCompletionIndicator(plan, viewModel)
+          : null,
       trailing: const Icon(Icons.chevron_right, color: darkGreen),
-      onTap: () {
-        Navigator.pushNamed(context, '/detail-bacaan-harian', arguments: plan);
-      },
+      onTap: () => _openDay(context, plan, viewModel),
       title: Text(
         'Hari ke-${plan.day}',
         style: const TextStyle(color: darkGreen, fontWeight: FontWeight.w500),

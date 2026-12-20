@@ -6,6 +6,9 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:renungan_harian_flutter/main.dart';
+
+import 'helpers/fake_bible_reading_progress_service.dart';
+
 import 'package:renungan_harian_flutter/models/bible_reading_plan.dart';
 import 'package:renungan_harian_flutter/screens/dashboard/dashboard_screen.dart';
 import 'package:renungan_harian_flutter/screens/bible/bible_reader_screen.dart';
@@ -58,7 +61,10 @@ void main() {
 
   Future<void> openApplication(WidgetTester tester) async {
     await tester.pumpWidget(
-      AppRoot(bibleReadingPlanService: readingPlanService),
+      AppRoot(
+        bibleReadingProgressService: FakeBibleReadingProgressService(),
+        bibleReadingPlanService: readingPlanService,
+      ),
     );
     await tester.pumpAndSettle();
   }

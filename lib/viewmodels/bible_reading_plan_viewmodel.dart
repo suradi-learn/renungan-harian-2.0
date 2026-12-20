@@ -2,13 +2,24 @@ import 'package:flutter/foundation.dart';
 
 import '../models/bible_reading_plan.dart';
 import '../repositories/bible_reading_plan_repository.dart';
+import '../repositories/bible_reading_progress_repository.dart';
 
 enum BibleReadingPlanState { initial, loading, success, empty, error }
 
 class BibleReadingPlanViewModel extends ChangeNotifier {
   final BibleReadingPlanRepository _repository;
 
-  BibleReadingPlanViewModel(this._repository);
+  final BibleReadingProgressRepository? progressRepository;
+
+  Set<int> _completedDays = const {};
+
+  bool _isProgressLoaded = false;
+  bool _isProgressLoading = false;
+  bool _progressRefreshPending = false;
+
+  String? _progressErrorMessage;
+
+  BibleReadingPlanViewModel(this._repository, {this.progressRepository});
 
   // ============================================================
   // KONSTANTA RENCANA BACAAN
@@ -172,6 +183,82 @@ class BibleReadingPlanViewModel extends ChangeNotifier {
   // ============================================================
   // LIFECYCLE MANAGEMENT
   // ============================================================
+
+  // Mengetahui ketersediaan fitur penyelesaian bacaan.
+  bool get hasProgressRepository => progressRepository != null;
+
+  // Mendapatkan kumpulan hari yang telah selesai.
+  Set<int> get completedDays => _completedDays;
+
+  // Status keberhasilan pembacaan progress.
+  bool get isProgressLoaded => _isProgressLoaded;
+
+  // Status proses pembacaan progress.
+  bool get isProgressLoading => _isProgressLoading;
+
+  // Pesan kesalahan progress.
+  String? get progressErrorMessage => _progressErrorMessage;
+
+  // Memeriksa status penyelesaian berdasarkan nomor hari.
+  bool isDayCompleted(int day) {
+    if (day < 1 || day > 365) {
+      throw RangeError.range(day, 1, 365, 'day');
+    }
+
+    return _completedDays.contains(day);
+  }
+
+  // Memuat status penyelesaian seluruh bacaan harian.
+  Future<void> loadProgress() async {
+    final repository = progressRepository;
+
+    if (_isDisposed || repository == null) {
+      return;
+    }
+
+    if (_isProgressLoading) {
+      _progressRefreshPending = true;
+      return;
+    }
+
+    _isProgressLoading = true;
+    _isProgressLoaded = false;
+    _progressErrorMessage = null;
+
+    notifyListeners();
+
+    try {
+      final result = await repository.getCompletedDays();
+
+      if (_isDisposed) return;
+
+      for (final day in result) {
+        if (day < 1 || day > 365) {
+          throw FormatException('Nomor hari progress tidak valid: $day.');
+        }
+      }
+
+      _completedDays = Set<int>.unmodifiable(result);
+      _isProgressLoaded = true;
+    } catch (error) {
+      if (_isDisposed) return;
+
+      _progressErrorMessage = 'Gagal memuat status penyelesaian bacaan.';
+
+      debugPrint('BibleReadingPlanViewModel loadProgress: $error');
+    } finally {
+      if (!_isDisposed) {
+        _isProgressLoading = false;
+
+        if (_progressRefreshPending) {
+          _progressRefreshPending = false;
+          await loadProgress();
+        } else {
+          notifyListeners();
+        }
+      }
+    }
+  }
 
   @override
   void dispose() {

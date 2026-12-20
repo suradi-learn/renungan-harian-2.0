@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 
 import 'package:renungan_harian_flutter/main.dart';
 
+import 'helpers/fake_bible_reading_progress_service.dart';
+
 import 'package:renungan_harian_flutter/repositories/bible_reading_plan_repository.dart';
 
 import 'package:renungan_harian_flutter/screens/bible_reading_plan/reading_plan_screen.dart';
@@ -71,7 +73,12 @@ Future<void> openApplication(
   WidgetTester tester, {
   BibleReadingPlanService? service,
 }) async {
-  await tester.pumpWidget(AppRoot(bibleReadingPlanService: service));
+  await tester.pumpWidget(
+    AppRoot(
+      bibleReadingProgressService: FakeBibleReadingProgressService(),
+      bibleReadingPlanService: service,
+    ),
+  );
 
   await tester.pumpAndSettle();
 

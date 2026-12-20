@@ -6,6 +6,7 @@ import 'models/bible_reading_plan.dart';
 import 'models/journal_entry.dart';
 
 import 'repositories/bible_reading_plan_repository.dart';
+import 'repositories/bible_reading_progress_repository.dart';
 import 'repositories/bible_repository.dart';
 import 'repositories/devotional_repository.dart';
 import 'repositories/journal_repository.dart';
@@ -22,6 +23,8 @@ import 'screens/journal/journal_list_screen.dart';
 import 'screens/tumbuh_dalam_kasih/tumbuh_dalam_kasih_screen.dart';
 
 import 'services/bible_reading_plan_service.dart';
+import 'services/bible_reading_progress_service.dart';
+
 import 'services/devotional_service.dart';
 import 'services/journal_service.dart';
 import 'services/tumbuh_dalam_kasih_service.dart';
@@ -53,18 +56,38 @@ class AppRoot extends StatelessWidget {
   final BibleReadingPlanService? bibleReadingPlanService;
 
   final BibleRepository? bibleRepository;
+  final BibleReadingProgressService? bibleReadingProgressService;
 
   const AppRoot({
     super.key,
     this.journalService,
     this.bibleReadingPlanService,
     this.bibleRepository,
+    this.bibleReadingProgressService,
   });
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        // US-08: Penyimpanan status penyelesaian bacaan.
+        if (bibleReadingProgressService != null)
+          Provider<BibleReadingProgressService>.value(
+            value: bibleReadingProgressService!,
+          )
+        else
+          Provider<BibleReadingProgressService>(
+            create: (_) => BibleReadingProgressService(),
+            dispose: (_, service) async {
+              await service.closeDatabase();
+            },
+          ),
+
+        Provider<BibleReadingProgressRepository>(
+          create: (context) => BibleReadingProgressRepository(
+            context.read<BibleReadingProgressService>(),
+          ),
+        ),
         // JournalService tingkat aplikasi.
         // Mendukung dependency injection untuk automated testing.
         if (journalService != null)
@@ -206,10 +229,15 @@ class AppRoot extends StatelessWidget {
             }
 
             return ChangeNotifierProvider<DailyReadingViewModel>(
-              create: (context) => DailyReadingViewModel(
-                context.read<BibleRepository>(),
-                plan: arguments,
-              )..loadBooks(),
+              create: (context) =>
+                  DailyReadingViewModel(
+                      context.read<BibleRepository>(),
+                      plan: arguments,
+                      progressRepository: context
+                          .read<BibleReadingProgressRepository>(),
+                    )
+                    ..loadBooks()
+                    ..loadProgress(),
 
               child: const DailyReadingScreen(),
             );
@@ -218,9 +246,14 @@ class AppRoot extends StatelessWidget {
           // US-06: Baca Alkitab 365 Hari
           '/baca-alkitab-365-hari': (context) {
             return ChangeNotifierProvider<BibleReadingPlanViewModel>(
-              create: (context) => BibleReadingPlanViewModel(
-                context.read<BibleReadingPlanRepository>(),
-              )..loadPlans(),
+              create: (context) =>
+                  BibleReadingPlanViewModel(
+                      context.read<BibleReadingPlanRepository>(),
+                      progressRepository: context
+                          .read<BibleReadingProgressRepository>(),
+                    )
+                    ..loadPlans()
+                    ..loadProgress(),
 
               child: const ReadingPlanScreen(),
             );

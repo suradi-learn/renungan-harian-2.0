@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'models/bible_reading_plan.dart';
 import 'models/journal_entry.dart';
 
 import 'repositories/bible_reading_plan_repository.dart';
+import 'repositories/bible_repository.dart';
 import 'repositories/devotional_repository.dart';
 import 'repositories/journal_repository.dart';
 import 'repositories/tumbuh_dalam_kasih_repository.dart';
 
+import 'screens/bible_reading_plan/daily_reading_screen.dart';
 import 'screens/bible_reading_plan/reading_plan_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/devotional/devotional_screen.dart';
@@ -24,6 +27,7 @@ import 'services/journal_service.dart';
 import 'services/tumbuh_dalam_kasih_service.dart';
 
 import 'viewmodels/bible_reading_plan_viewmodel.dart';
+import 'viewmodels/daily_reading_viewmodel.dart';
 import 'viewmodels/devotional_viewmodel.dart';
 import 'viewmodels/devotional_list_viewmodel.dart';
 import 'viewmodels/journal_viewmodel.dart';
@@ -48,7 +52,14 @@ class AppRoot extends StatelessWidget {
   final JournalService? journalService;
   final BibleReadingPlanService? bibleReadingPlanService;
 
-  const AppRoot({super.key, this.journalService, this.bibleReadingPlanService});
+  final BibleRepository? bibleRepository;
+
+  const AppRoot({
+    super.key,
+    this.journalService,
+    this.bibleReadingPlanService,
+    this.bibleRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +88,12 @@ class AppRoot extends StatelessWidget {
           Provider<BibleReadingPlanService>(
             create: (_) => BibleReadingPlanService(),
           ),
+
+        // US-07: BibleRepository tingkat aplikasi.
+        if (bibleRepository != null)
+          Provider<BibleRepository>.value(value: bibleRepository!)
+        else
+          Provider<BibleRepository>(create: (_) => BibleRepository()),
 
         // US-06: BibleReadingPlanRepository tingkat aplikasi.
         Provider<BibleReadingPlanRepository>(
@@ -172,6 +189,29 @@ class AppRoot extends StatelessWidget {
                   JournalViewModel(context.read<JournalRepository>()),
 
               child: JournalEditorScreen(journal: journal),
+            );
+          },
+
+          // US-07: Detail Bacaan Harian
+          '/detail-bacaan-harian': (context) {
+            final arguments = ModalRoute.of(context)?.settings.arguments;
+
+            if (arguments is! BibleReadingPlan) {
+              return Scaffold(
+                appBar: AppBar(title: const Text('Detail Bacaan Harian')),
+                body: const Center(
+                  child: Text('Data bacaan harian tidak valid.'),
+                ),
+              );
+            }
+
+            return ChangeNotifierProvider<DailyReadingViewModel>(
+              create: (context) => DailyReadingViewModel(
+                context.read<BibleRepository>(),
+                plan: arguments,
+              )..loadBooks(),
+
+              child: const DailyReadingScreen(),
             );
           },
 

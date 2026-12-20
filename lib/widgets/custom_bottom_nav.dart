@@ -59,7 +59,7 @@ class CustomBottomNav extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
 
             child: SizedBox(
-              height: 60,
+              height: 64,
 
               child: Row(
                 children: List.generate(labels.length, (index) {

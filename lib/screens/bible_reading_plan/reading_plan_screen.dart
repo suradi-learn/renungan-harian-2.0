@@ -30,7 +30,7 @@ class ReadingPlanScreen extends StatelessWidget {
 
       body: Consumer<BibleReadingPlanViewModel>(
         builder: (context, viewModel, child) {
-          return _buildBody(viewModel);
+          return _buildBody(context, viewModel);
         },
       ),
     );
@@ -40,7 +40,7 @@ class ReadingPlanScreen extends StatelessWidget {
   // STATE MANAGEMENT
   // ============================================================
 
-  Widget _buildBody(BibleReadingPlanViewModel viewModel) {
+  Widget _buildBody(BuildContext context, BibleReadingPlanViewModel viewModel) {
     switch (viewModel.state) {
       case BibleReadingPlanState.initial:
       case BibleReadingPlanState.loading:
@@ -53,7 +53,7 @@ class ReadingPlanScreen extends StatelessWidget {
         return _buildErrorState(viewModel);
 
       case BibleReadingPlanState.success:
-        return _buildReadingPlanList(viewModel);
+        return _buildReadingPlanList(context, viewModel);
     }
   }
 
@@ -134,7 +134,10 @@ class ReadingPlanScreen extends StatelessWidget {
   // DAFTAR PERIODE BACAAN
   // ============================================================
 
-  Widget _buildReadingPlanList(BibleReadingPlanViewModel viewModel) {
+  Widget _buildReadingPlanList(
+    BuildContext context,
+    BibleReadingPlanViewModel viewModel,
+  ) {
     return ListView(
       padding: const EdgeInsets.all(16),
 
@@ -155,7 +158,7 @@ class ReadingPlanScreen extends StatelessWidget {
           periodIndex < viewModel.totalPeriods;
           periodIndex++
         )
-          _buildPeriod(periodIndex, viewModel),
+          _buildPeriod(context, periodIndex, viewModel),
 
         const SizedBox(height: 24),
       ],
@@ -166,7 +169,11 @@ class ReadingPlanScreen extends StatelessWidget {
   // CARD PERIODE BACAAN
   // ============================================================
 
-  Widget _buildPeriod(int periodIndex, BibleReadingPlanViewModel viewModel) {
+  Widget _buildPeriod(
+    BuildContext context,
+    int periodIndex,
+    BibleReadingPlanViewModel viewModel,
+  ) {
     final startDay = viewModel.getPeriodStartDay(periodIndex);
 
     final endDay = viewModel.getPeriodEndDay(periodIndex);
@@ -208,7 +215,9 @@ class ReadingPlanScreen extends StatelessWidget {
           style: const TextStyle(fontSize: 14, color: Colors.black87),
         ),
 
-        children: periodPlans.map(_buildDayItem).toList(),
+        children: periodPlans
+            .map((plan) => _buildDayItem(context, plan))
+            .toList(),
       ),
     );
   }
@@ -216,12 +225,16 @@ class ReadingPlanScreen extends StatelessWidget {
   // ============================================================
   // ITEM SESI BACAAN HARIAN
   //
-  // Navigasi detail akan ditambahkan pada US-07.
+  // US-07: Navigasi menuju detail bacaan harian.
   // Indikator penyelesaian akan ditambahkan pada US-08.
   // ============================================================
 
-  Widget _buildDayItem(BibleReadingPlan plan) {
+  Widget _buildDayItem(BuildContext context, BibleReadingPlan plan) {
     return ListTile(
+      trailing: const Icon(Icons.chevron_right, color: darkGreen),
+      onTap: () {
+        Navigator.pushNamed(context, '/detail-bacaan-harian', arguments: plan);
+      },
       title: Text(
         'Hari ke-${plan.day}',
         style: const TextStyle(color: darkGreen, fontWeight: FontWeight.w500),

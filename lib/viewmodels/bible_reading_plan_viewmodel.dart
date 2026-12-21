@@ -15,6 +15,7 @@ class BibleReadingPlanViewModel extends ChangeNotifier {
 
   bool _isProgressLoaded = false;
   bool _isProgressLoading = false;
+  bool _isResettingProgress = false;
   bool _progressRefreshPending = false;
 
   String? _progressErrorMessage;
@@ -190,11 +191,79 @@ class BibleReadingPlanViewModel extends ChangeNotifier {
   // Mendapatkan kumpulan hari yang telah selesai.
   Set<int> get completedDays => _completedDays;
 
+  // Jumlah hari bacaan yang telah selesai.
+  int get completedCount => _completedDays.length;
+
+  // Jumlah hari bacaan yang belum selesai.
+  int get remainingCount => totalDays - completedCount;
+
+  // Nilai progress dalam rentang 0.0 sampai 1.0.
+  double get progressFraction => completedCount / totalDays;
+
+  // Persentase penyelesaian seluruh bacaan.
+  double get progressPercentage => progressFraction * 100;
+
+  // Memeriksa apakah seluruh bacaan telah selesai.
+  bool get isAllCompleted => _isProgressLoaded && completedCount == totalDays;
+
+  // Menentukan hari pertama yang belum selesai.
+  int? get recommendedDay {
+    if (!_isProgressLoaded) {
+      return null;
+    }
+
+    for (var day = 1; day <= totalDays; day++) {
+      if (!_completedDays.contains(day)) {
+        return day;
+      }
+    }
+
+    return null;
+  }
+
+  // Mendapatkan rencana bacaan yang direkomendasikan.
+  BibleReadingPlan? get recommendedPlan {
+    final day = recommendedDay;
+
+    if (day == null || _state != BibleReadingPlanState.success) {
+      return null;
+    }
+
+    for (final plan in _plans) {
+      if (plan.day == day) {
+        return plan;
+      }
+    }
+
+    return null;
+  }
+
+  // Menghitung jumlah hari selesai dalam suatu periode.
+  int getCompletedCountByPeriod(int periodIndex) {
+    final startDay = getPeriodStartDay(periodIndex);
+    final endDay = getPeriodEndDay(periodIndex);
+
+    return _completedDays
+        .where((day) => day >= startDay && day <= endDay)
+        .length;
+  }
+
   // Status keberhasilan pembacaan progress.
   bool get isProgressLoaded => _isProgressLoaded;
 
   // Status proses pembacaan progress.
   bool get isProgressLoading => _isProgressLoading;
+
+  // Status proses reset progres bacaan.
+  bool get isResettingProgress => _isResettingProgress;
+
+  // Memeriksa apakah reset progres dapat dijalankan.
+  bool get canResetProgress =>
+      !_isDisposed &&
+      hasProgressRepository &&
+      _isProgressLoaded &&
+      !_isProgressLoading &&
+      !_isResettingProgress;
 
   // Pesan kesalahan progress.
   String? get progressErrorMessage => _progressErrorMessage;
@@ -208,8 +277,67 @@ class BibleReadingPlanViewModel extends ChangeNotifier {
     return _completedDays.contains(day);
   }
 
+  // Menghapus dan memuat kembali seluruh progres bacaan.
+  Future<bool> resetAllProgress() async {
+    final repository = progressRepository;
+
+    if (repository == null || !canResetProgress) {
+      return false;
+    }
+
+    _isResettingProgress = true;
+    _isProgressLoaded = false;
+    _progressErrorMessage = null;
+
+    notifyListeners();
+
+    try {
+      await repository.resetAllProgress();
+
+      if (_isDisposed) {
+        return false;
+      }
+
+      final completedDays = await repository.getCompletedDays();
+
+      if (_isDisposed) {
+        return false;
+      }
+
+      if (completedDays.isNotEmpty) {
+        throw StateError('Progres bacaan belum berhasil dikosongkan.');
+      }
+
+      _completedDays = Set<int>.unmodifiable(completedDays);
+      _isProgressLoaded = true;
+
+      return true;
+    } catch (error) {
+      if (_isDisposed) {
+        return false;
+      }
+
+      _isProgressLoaded = false;
+      _progressErrorMessage = 'Gagal mereset progres bacaan.';
+
+      debugPrint('BibleReadingPlanViewModel resetAllProgress: $error');
+
+      return false;
+    } finally {
+      if (!_isDisposed) {
+        _isResettingProgress = false;
+        notifyListeners();
+      }
+    }
+  }
+
   // Memuat status penyelesaian seluruh bacaan harian.
   Future<void> loadProgress() async {
+    // Mencegah konflik refresh ketika reset sedang berlangsung.
+    if (_isResettingProgress) {
+      return;
+    }
+
     final repository = progressRepository;
 
     if (_isDisposed || repository == null) {

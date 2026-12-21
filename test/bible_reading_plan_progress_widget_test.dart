@@ -242,7 +242,12 @@ void main() {
 
       expect(viewModel.isProgressLoading, isTrue);
 
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('reading_progress_loading')),
+        findsOneWidget,
+      );
+
+      expect(find.byKey(const ValueKey('reading_progress_bar')), findsNothing);
 
       await expandFirstPeriod(tester, settle: false);
 
@@ -258,7 +263,15 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(
+        find.byKey(const ValueKey('reading_progress_loading')),
+        findsNothing,
+      );
+
+      expect(
+        find.byKey(const ValueKey('reading_progress_bar')),
+        findsOneWidget,
+      );
 
       expect(dayIndicator(tester, 1).icon, Icons.check_circle);
 

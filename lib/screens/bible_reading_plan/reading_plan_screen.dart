@@ -19,21 +19,134 @@ class ReadingPlanScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: backgroundCream,
+    return Consumer<BibleReadingPlanViewModel>(
+      builder: (context, viewModel, child) {
+        return PopScope(
+          canPop: !viewModel.isResettingProgress,
+          child: Scaffold(
+            backgroundColor: backgroundCream,
 
-      appBar: AppBar(
-        title: const Text('Baca Alkitab 365 Hari'),
-        backgroundColor: darkGreen,
-        foregroundColor: Colors.white,
-      ),
+            appBar: AppBar(
+              title: const Text('Baca Alkitab 365 Hari'),
+              backgroundColor: darkGreen,
+              foregroundColor: Colors.white,
 
-      body: Consumer<BibleReadingPlanViewModel>(
-        builder: (context, viewModel, child) {
-          return _buildBody(context, viewModel);
-        },
-      ),
+              actions: [
+                if (viewModel.hasProgressRepository)
+                  _buildProgressMenu(context, viewModel),
+              ],
+            ),
+
+            body: _buildBody(context, viewModel),
+          ),
+        );
+      },
     );
+  }
+
+  // ============================================================
+  // MENU PENGATURAN PROGRES
+  // ============================================================
+
+  Widget _buildProgressMenu(
+    BuildContext context,
+    BibleReadingPlanViewModel viewModel,
+  ) {
+    if (viewModel.isResettingProgress) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: SizedBox(
+          key: ValueKey('reading_progress_reset_loading'),
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+        ),
+      );
+    }
+
+    return PopupMenuButton<String>(
+      key: const ValueKey('reading_progress_menu'),
+      tooltip: 'Pengaturan progres',
+      enabled: viewModel.canResetProgress,
+      onSelected: (value) {
+        if (value == 'reset') {
+          _confirmResetProgress(context, viewModel);
+        }
+      },
+      itemBuilder: (context) => [
+        const PopupMenuItem<String>(
+          value: 'reset',
+          child: Row(
+            children: [
+              Icon(Icons.restart_alt, color: Colors.red),
+              SizedBox(width: 8),
+              Text('Reset Progres'),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Menampilkan konfirmasi dan menjalankan reset progres bacaan.
+  Future<void> _confirmResetProgress(
+    BuildContext context,
+    BibleReadingPlanViewModel viewModel,
+  ) async {
+    if (!viewModel.canResetProgress) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          key: const ValueKey('reading_progress_reset_dialog'),
+
+          title: const Text('Reset Progres Bacaan?'),
+
+          content: const Text(
+            'Seluruh riwayat penyelesaian bacaan 365 hari '
+            'akan dikembalikan menjadi nol.\n\n'
+            'Jadwal bacaan dan teks Alkitab tidak akan dihapus.\n\n'
+            'Tindakan ini tidak dapat dibatalkan.',
+          ),
+
+          actions: [
+            TextButton(
+              key: const ValueKey('cancel_reset_progress_button'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
+              child: const Text('Batal'),
+            ),
+
+            TextButton(
+              key: const ValueKey('confirm_reset_progress_button'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Reset Progres'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!context.mounted || confirmed != true) return;
+
+    if (!viewModel.canResetProgress) return;
+
+    final success = await viewModel.resetAllProgress();
+
+    if (!context.mounted) return;
+
+    final message = success
+        ? 'Progres berhasil dikembalikan menjadi nol.'
+        : viewModel.progressErrorMessage ?? 'Gagal mereset progres bacaan.';
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   // ============================================================
@@ -131,6 +244,178 @@ class ReadingPlanScreen extends StatelessWidget {
   }
 
   // ============================================================
+  // CARD PROGRES MEMBACA ALKITAB
+  // ============================================================
+
+  Widget _buildProgressCard(BibleReadingPlanViewModel viewModel) {
+    return Card(
+      key: const ValueKey('reading_progress_card'),
+      color: darkGreen,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            const Text(
+              'Progres Membaca Alkitab',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+                color: gold,
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            Text(
+              '${viewModel.completedCount} / ${viewModel.totalDays} Hari',
+              style: const TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                key: const ValueKey('reading_progress_bar'),
+                value: viewModel.progressFraction,
+                minHeight: 10,
+                backgroundColor: Colors.white24,
+                valueColor: const AlwaysStoppedAnimation<Color>(gold),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            Text(
+              '${viewModel.progressPercentage.toStringAsFixed(2)}% selesai',
+              style: const TextStyle(color: Colors.white),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // CARD REKOMENDASI BACAAN
+  // ============================================================
+
+  Widget _buildRecommendationCard(
+    BuildContext context,
+    BibleReadingPlanViewModel viewModel,
+  ) {
+    final plan = viewModel.recommendedPlan;
+
+    if (plan == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Card(
+      key: const ValueKey('reading_recommendation_card'),
+      color: gold,
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Text(
+              'Lanjutkan Bacaan',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: darkGreen,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            Text(
+              'Rekomendasi: Hari ke-${plan.day}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, color: darkGreen),
+            ),
+
+            const SizedBox(height: 20),
+
+            ElevatedButton.icon(
+              key: const ValueKey('start_reading_button'),
+              onPressed: viewModel.isResettingProgress
+                  ? null
+                  : () => _openDay(context, plan, viewModel),
+              icon: const Icon(Icons.menu_book, size: 20),
+              label: const Text(
+                'Mulai Membaca',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: darkGreen,
+                foregroundColor: gold,
+                elevation: 2,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // CARD PENCAPAIAN BACAAN 365 HARI
+  // ============================================================
+
+  Widget _buildAchievementCard() {
+    return Card(
+      key: const ValueKey('reading_achievement_card'),
+      color: gold,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Icon(Icons.emoji_events, color: darkGreen, size: 40),
+
+            const SizedBox(height: 12),
+
+            const Text(
+              'Selamat!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: darkGreen,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            const Text(
+              'Seluruh 365 hari telah diselesaikan.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, color: darkGreen),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
   // DAFTAR PERIODE BACAAN
   // ============================================================
 
@@ -142,6 +427,19 @@ class ReadingPlanScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
 
       children: [
+        if (viewModel.hasProgressRepository && viewModel.isProgressLoaded) ...[
+          _buildProgressCard(viewModel),
+          const SizedBox(height: 12),
+
+          if (viewModel.isAllCompleted) ...[
+            _buildAchievementCard(),
+            const SizedBox(height: 24),
+          ] else if (viewModel.recommendedPlan != null) ...[
+            _buildRecommendationCard(context, viewModel),
+            const SizedBox(height: 24),
+          ],
+        ],
+
         const Text(
           'Daftar Periode Bacaan',
           style: TextStyle(
@@ -152,8 +450,20 @@ class ReadingPlanScreen extends StatelessWidget {
         ),
 
         if (viewModel.hasProgressRepository && !viewModel.isProgressLoaded) ...[
-          if (viewModel.isProgressLoading)
-            const LinearProgressIndicator(color: darkGreen)
+          if (viewModel.isResettingProgress)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                'Sedang mereset progres bacaan...',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: darkGreen),
+              ),
+            )
+          else if (viewModel.isProgressLoading)
+            const LinearProgressIndicator(
+              key: ValueKey('reading_progress_loading'),
+              color: darkGreen,
+            )
           else
             Column(
               children: [
@@ -201,6 +511,13 @@ class ReadingPlanScreen extends StatelessWidget {
 
     final periodPlans = viewModel.getPlansByPeriod(periodIndex);
 
+    // Menampilkan progres periode setelah data berhasil dimuat.
+    final periodSubtitle =
+        viewModel.hasProgressRepository && viewModel.isProgressLoaded
+        ? 'Hari $startDay–$endDay • '
+              '${viewModel.getCompletedCountByPeriod(periodIndex)}/${periodPlans.length} selesai'
+        : 'Hari $startDay–$endDay • ${periodPlans.length} sesi';
+
     return Card(
       color: lightGreen,
       elevation: 2,
@@ -231,8 +548,7 @@ class ReadingPlanScreen extends StatelessWidget {
         ),
 
         subtitle: Text(
-          'Hari $startDay–$endDay • '
-          '${periodPlans.length} sesi',
+          periodSubtitle,
           style: const TextStyle(fontSize: 14, color: Colors.black87),
         ),
 
@@ -278,6 +594,8 @@ class ReadingPlanScreen extends StatelessWidget {
     BibleReadingPlan plan,
     BibleReadingPlanViewModel viewModel,
   ) async {
+    if (viewModel.isResettingProgress) return;
+
     await Navigator.pushNamed(
       context,
       '/detail-bacaan-harian',
@@ -301,7 +619,9 @@ class ReadingPlanScreen extends StatelessWidget {
           ? _buildCompletionIndicator(plan, viewModel)
           : null,
       trailing: const Icon(Icons.chevron_right, color: darkGreen),
-      onTap: () => _openDay(context, plan, viewModel),
+      onTap: viewModel.isResettingProgress
+          ? null
+          : () => _openDay(context, plan, viewModel),
       title: Text(
         'Hari ke-${plan.day}',
         style: const TextStyle(color: darkGreen, fontWeight: FontWeight.w500),

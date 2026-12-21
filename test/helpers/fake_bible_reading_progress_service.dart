@@ -51,6 +51,11 @@ class FakeBibleReadingProgressService extends BibleReadingProgressService {
   }
 
   @override
+  Future<void> resetAllProgress() async {
+    _completedDays.clear();
+  }
+
+  @override
   Future<void> closeDatabase() async {
     // Tidak menggunakan koneksi database SQLite.
   }

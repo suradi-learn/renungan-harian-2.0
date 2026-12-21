@@ -152,6 +152,13 @@ class BibleReadingProgressService {
     return Set<int>.unmodifiable(results.map((row) => row['day'] as int));
   }
 
+  // Menghapus seluruh status penyelesaian bacaan Alkitab.
+  Future<void> resetAllProgress() async {
+    final db = await database;
+
+    await db.delete(tableName);
+  }
+
   // Menutup koneksi database.
   Future<void> closeDatabase() async {
     final opening = _openingDatabase;

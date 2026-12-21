@@ -97,7 +97,12 @@ void main() {
 
     await tester.scrollUntilVisible(periodFinder, 300, scrollable: scrollable);
 
-    await tester.tap(periodFinder);
+    await tester.ensureVisible(periodFinder);
+    await tester.pumpAndSettle();
+
+    expect(periodFinder.hitTestable(), findsOneWidget);
+
+    await tester.tap(periodFinder.hitTestable());
 
     await tester.pumpAndSettle();
   }

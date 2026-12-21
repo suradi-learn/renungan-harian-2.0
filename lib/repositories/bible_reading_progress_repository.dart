@@ -26,6 +26,11 @@ class BibleReadingProgressRepository {
     return _service.isCompleted(day);
   }
 
+  // Menghapus seluruh status penyelesaian bacaan Alkitab.
+  Future<void> resetAllProgress() {
+    return _service.resetAllProgress();
+  }
+
   // Mendapatkan seluruh nomor hari yang telah selesai.
   Future<Set<int>> getCompletedDays() {
     return _service.getCompletedDays();

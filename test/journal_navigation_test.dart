@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:renungan_harian_flutter/repositories/favorite_repository.dart';
+import 'package:renungan_harian_flutter/viewmodels/favorite_viewmodel.dart';
+
+import 'helpers/fake_favorite_service.dart';
 
 import 'package:renungan_harian_flutter/models/devotional.dart';
 
@@ -36,8 +40,17 @@ Widget createNavigationApp({
   required Widget home,
   required FakeJournalService journalService,
 }) {
-  return Provider<JournalRepository>(
-    create: (_) => JournalRepository(journalService),
+  return MultiProvider(
+    providers: [
+      Provider<JournalRepository>(
+        create: (_) => JournalRepository(journalService),
+      ),
+      ChangeNotifierProvider<FavoriteViewModel>(
+        create: (_) =>
+            FavoriteViewModel(FavoriteRepository(FakeFavoriteService()))
+              ..loadFavorites(),
+      ),
+    ],
 
     child: MaterialApp(
       home: home,

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:renungan_harian_flutter/repositories/favorite_repository.dart';
+import 'package:renungan_harian_flutter/viewmodels/favorite_viewmodel.dart';
+
+import 'helpers/fake_favorite_service.dart';
 
 import 'package:renungan_harian_flutter/models/devotional.dart';
 import 'package:renungan_harian_flutter/repositories/devotional_repository.dart';
@@ -40,11 +44,16 @@ class RetryDevotionalService extends FakeDevotionalService {
 
 // Membuat widget pengujian dengan Provider
 Widget buildTestApp(DevotionalViewModel viewModel) {
-  return MaterialApp(
-    home: ChangeNotifierProvider<DevotionalViewModel>.value(
-      value: viewModel,
-      child: const DevotionalScreen(),
-    ),
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<DevotionalViewModel>.value(value: viewModel),
+      ChangeNotifierProvider<FavoriteViewModel>(
+        create: (_) =>
+            FavoriteViewModel(FavoriteRepository(FakeFavoriteService()))
+              ..loadFavorites(),
+      ),
+    ],
+    child: const MaterialApp(home: DevotionalScreen()),
   );
 }
 
@@ -172,9 +181,8 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    // TEST 5: Tampilan ikon Favorit
-    // Interaksi dan persistensi akan diuji pada US-13
-    testWidgets('Consumer menampilkan ikon Favorit sesuai desain referensi', (
+    // TEST 5: Interaksi ikon favorit
+    testWidgets('Consumer dapat menyimpan dan menghapus favorit', (
       tester,
     ) async {
       final viewModel = DevotionalViewModel(
@@ -186,26 +194,54 @@ void main() {
       await viewModel.loadTodayDevotional(date: DateTime(2026, 11, 26));
 
       await tester.pumpWidget(buildTestApp(viewModel));
-
       await tester.pumpAndSettle();
 
-      final favoriteFinder = find.widgetWithIcon(
+      final inactiveFavorite = find.widgetWithIcon(
         IconButton,
         Icons.favorite_border_rounded,
       );
 
-      expect(favoriteFinder, findsOneWidget);
+      final activeFavorite = find.widgetWithIcon(
+        IconButton,
+        Icons.favorite_rounded,
+      );
 
-      final favoriteButton = tester.widget<IconButton>(favoriteFinder);
+      expect(inactiveFavorite, findsOneWidget);
 
-      // Favorit belum diaktifkan pada US-01
-      expect(favoriteButton.onPressed, isNull);
+      expect(tester.widget<IconButton>(inactiveFavorite).onPressed, isNotNull);
 
-      expect(viewModel.isFavorite, isFalse);
+      await tester.tap(inactiveFavorite);
+      await tester.pumpAndSettle();
+
+      expect(activeFavorite, findsOneWidget);
+      expect(inactiveFavorite, findsNothing);
+      expect(
+        find.text('Renungan berhasil disimpan ke Favorit'),
+        findsOneWidget,
+      );
+
+      final favoriteViewModel = Provider.of<FavoriteViewModel>(
+        tester.element(find.byType(DevotionalScreen)),
+        listen: false,
+      );
+
+      expect(favoriteViewModel.isFavorite(sampleDevotional.id), isTrue);
+
+      ScaffoldMessenger.of(tester.element(find.byType(DevotionalScreen)))
+          .removeCurrentSnackBar();
+
+      await tester.pumpAndSettle();
+
+      await tester.tap(activeFavorite);
+      await tester.pumpAndSettle();
+
+      expect(inactiveFavorite, findsOneWidget);
+      expect(activeFavorite, findsNothing);
+      expect(favoriteViewModel.favorites, isEmpty);
+      expect(find.text('Renungan dihapus dari Favorit'), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     });
-
     // TEST 6: Tombol fitur User Story berikutnya
     testWidgets(
       'Consumer menampilkan tombol Tulis Refleksi dan Renungan Sebelumnya',

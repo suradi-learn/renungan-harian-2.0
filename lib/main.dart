@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'services/favorite_service.dart';
+import 'repositories/favorite_repository.dart';
+import 'viewmodels/favorite_viewmodel.dart';
+
 import 'models/bible_reading_plan.dart';
 import 'models/journal_entry.dart';
 
@@ -16,6 +20,7 @@ import 'screens/bible_reading_plan/daily_reading_screen.dart';
 import 'screens/bible_reading_plan/reading_plan_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/devotional/devotional_screen.dart';
+import 'screens/devotional/favorite_devotionals_screen.dart';
 import 'screens/devotional/devotional_list_screen.dart';
 import 'screens/journal/journal_detail_screen.dart';
 import 'screens/journal/journal_editor_screen.dart';
@@ -57,6 +62,7 @@ class AppRoot extends StatelessWidget {
 
   final BibleRepository? bibleRepository;
   final BibleReadingProgressService? bibleReadingProgressService;
+  final FavoriteService? favoriteService;
 
   const AppRoot({
     super.key,
@@ -64,12 +70,31 @@ class AppRoot extends StatelessWidget {
     this.bibleReadingPlanService,
     this.bibleRepository,
     this.bibleReadingProgressService,
+    this.favoriteService,
   });
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        if (favoriteService != null)
+          Provider<FavoriteService>.value(value: favoriteService!)
+        else
+          Provider<FavoriteService>(
+            create: (_) => FavoriteService(),
+            dispose: (_, service) async {
+              await service.closeDatabase();
+            },
+          ),
+        Provider<FavoriteRepository>(
+          create: (context) =>
+              FavoriteRepository(context.read<FavoriteService>()),
+        ),
+        ChangeNotifierProvider<FavoriteViewModel>(
+          create: (context) =>
+              FavoriteViewModel(context.read<FavoriteRepository>())
+                ..loadFavorites(),
+        ),
         // US-08: Penyimpanan status penyelesaian bacaan.
         if (bibleReadingProgressService != null)
           Provider<BibleReadingProgressService>.value(
@@ -132,6 +157,7 @@ class AppRoot extends StatelessWidget {
         home: const DashboardScreen(),
 
         routes: {
+          '/renungan-favorit': (_) => const FavoriteDevotionalsScreen(),
           // US-01: Renungan Harian
           '/renungan': (context) {
             return ChangeNotifierProvider(

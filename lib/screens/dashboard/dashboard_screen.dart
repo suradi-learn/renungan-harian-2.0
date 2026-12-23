@@ -152,7 +152,7 @@ class DashboardScreen extends StatelessWidget {
                       color: Colors.amber,
 
                       onTap: () {
-                        showComingSoon(context);
+                        Navigator.pushNamed(context, '/renungan-favorit');
                       },
                     ),
                   ],

@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:renungan_harian_flutter/screens/devotional/favorite_devotionals_screen.dart';
+
+import 'helpers/fake_favorite_service.dart';
 
 import 'package:renungan_harian_flutter/main.dart';
 import 'package:renungan_harian_flutter/screens/dashboard/dashboard_screen.dart';
@@ -26,17 +29,29 @@ void main() {
     expect(find.text('Renungan Favorit'), findsOneWidget);
   });
 
-  testWidgets('Fitur yang belum tersedia menampilkan notifikasi', (
+  testWidgets('Kartu Renungan Favorit membuka halaman favorit', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const AppRoot());
+    final service = FakeFavoriteService();
+
+    await tester.pumpWidget(AppRoot(favoriteService: service));
 
     final favoriteCard = find.widgetWithText(FeatureCard, 'Renungan Favorit');
 
+    expect(favoriteCard, findsOneWidget);
+
     await tester.ensureVisible(favoriteCard);
     await tester.tap(favoriteCard);
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(find.text('Fitur sedang dikembangkan'), findsOneWidget);
+    expect(find.byType(FavoriteDevotionalsScreen), findsOneWidget);
+
+    expect(find.text('Belum ada Renungan Favorit.'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

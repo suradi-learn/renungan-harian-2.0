@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/devotional.dart';
+import '../../widgets/favorite_button.dart';
 import '../../theme/monthly_colors.dart';
 import '../../viewmodels/devotional_viewmodel.dart';
 
@@ -42,14 +43,9 @@ class DevotionalScreen extends StatelessWidget {
             foregroundColor: titleColor,
             actions: [
               if (viewModel.state == DevotionalState.success)
-                IconButton(
-                  tooltip: 'Simpan ke Favorit',
-                  onPressed: null,
-                  icon: Icon(
-                    Icons.favorite_border_rounded,
-                    color: titleColor,
-                    size: 28,
-                  ),
+                FavoriteButton(
+                  devotional: viewModel.devotional!,
+                  titleColor: titleColor,
                 ),
               const SizedBox(width: 8),
             ],

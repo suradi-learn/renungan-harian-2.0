@@ -13,13 +13,11 @@ class DevotionalViewModel extends ChangeNotifier {
   DevotionalState _state = DevotionalState.initial;
   Devotional? _devotional;
   String? _errorMessage;
-  bool _isFavorite = false;
   bool _isDisposed = false;
 
   DevotionalState get state => _state;
   Devotional? get devotional => _devotional;
   String? get errorMessage => _errorMessage;
-  bool get isFavorite => _isFavorite;
 
   Future<void> loadTodayDevotional({DateTime? date}) async {
     if (_isDisposed || _state == DevotionalState.loading) {
@@ -52,14 +50,6 @@ class DevotionalViewModel extends ChangeNotifier {
 
       debugPrint('Gagal memuat renungan: $error');
     }
-
-    notifyListeners();
-  }
-
-  void toggleFavorite() {
-    if (_isDisposed) return;
-
-    _isFavorite = !_isFavorite;
 
     notifyListeners();
   }

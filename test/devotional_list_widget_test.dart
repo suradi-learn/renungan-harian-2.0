@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:renungan_harian_flutter/repositories/favorite_repository.dart';
+import 'package:renungan_harian_flutter/viewmodels/favorite_viewmodel.dart';
+
+import 'helpers/fake_favorite_service.dart';
 
 import 'package:renungan_harian_flutter/repositories/devotional_repository.dart';
 import 'package:renungan_harian_flutter/screens/devotional/devotional_screen.dart';
@@ -14,11 +18,22 @@ import 'devotional_list_mvvm_test.dart'
     show createDevotional, RetryListDevotionalService;
 
 // Membuat aplikasi pengujian dengan Provider
+Widget withFavoriteProvider(Widget child) {
+  return ChangeNotifierProvider<FavoriteViewModel>(
+    create: (_) =>
+        FavoriteViewModel(FavoriteRepository(FakeFavoriteService()))
+          ..loadFavorites(),
+    child: child,
+  );
+}
+
 Widget buildListTestApp(DevotionalListViewModel viewModel) {
-  return MaterialApp(
-    home: ChangeNotifierProvider<DevotionalListViewModel>.value(
-      value: viewModel,
-      child: const DevotionalListScreen(),
+  return withFavoriteProvider(
+    MaterialApp(
+      home: ChangeNotifierProvider<DevotionalListViewModel>.value(
+        value: viewModel,
+        child: const DevotionalListScreen(),
+      ),
     ),
   );
 }
@@ -222,19 +237,21 @@ void main() {
       await listViewModel.loadPreviousDevotionals(date: testDate);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: ChangeNotifierProvider<DevotionalViewModel>.value(
-            value: todayViewModel,
-            child: const DevotionalScreen(),
-          ),
-          routes: {
-            '/renungan-sebelumnya': (context) {
-              return ChangeNotifierProvider<DevotionalListViewModel>.value(
-                value: listViewModel,
-                child: const DevotionalListScreen(),
-              );
+        withFavoriteProvider(
+          MaterialApp(
+            home: ChangeNotifierProvider<DevotionalViewModel>.value(
+              value: todayViewModel,
+              child: const DevotionalScreen(),
+            ),
+            routes: {
+              '/renungan-sebelumnya': (context) {
+                return ChangeNotifierProvider<DevotionalListViewModel>.value(
+                  value: listViewModel,
+                  child: const DevotionalListScreen(),
+                );
+              },
             },
-          },
+          ),
         ),
       );
 

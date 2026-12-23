@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/devotional.dart';
+import '../../widgets/favorite_button.dart';
 import '../../theme/monthly_colors.dart';
 
 class DevotionalDetailScreen extends StatelessWidget {
@@ -55,15 +56,7 @@ class DevotionalDetailScreen extends StatelessWidget {
         backgroundColor: cardColor,
         foregroundColor: titleColor,
         actions: [
-          IconButton(
-            tooltip: 'Simpan ke Favorit',
-            onPressed: null,
-            icon: Icon(
-              Icons.favorite_border_rounded,
-              color: titleColor,
-              size: 28,
-            ),
-          ),
+          FavoriteButton(devotional: devotional, titleColor: titleColor),
           const SizedBox(width: 8),
         ],
       ),

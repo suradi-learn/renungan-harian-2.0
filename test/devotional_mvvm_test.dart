@@ -1,4 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:renungan_harian_flutter/repositories/favorite_repository.dart';
+import 'package:renungan_harian_flutter/viewmodels/favorite_viewmodel.dart';
+
+import 'helpers/fake_favorite_service.dart';
 
 import 'package:renungan_harian_flutter/models/devotional.dart';
 import 'package:renungan_harian_flutter/services/devotional_service.dart';
@@ -87,7 +91,6 @@ void main() {
 
       expect(viewModel.state, DevotionalState.initial);
       expect(viewModel.devotional, isNull);
-      expect(viewModel.isFavorite, isFalse);
     });
 
     test('State berubah dari loading menjadi success', () async {
@@ -136,28 +139,31 @@ void main() {
       expect(viewModel.errorMessage, isNotNull);
     });
 
-    test('Toggle favorit mengubah state dan mengirim notifikasi', () {
-      final viewModel = DevotionalViewModel(
-        DevotionalRepository(FakeDevotionalService()),
-      );
+    test('FavoriteViewModel menyimpan dan menghapus favorit', () async {
+      final service = FakeFavoriteService();
+
+      final viewModel = FavoriteViewModel(FavoriteRepository(service));
 
       addTearDown(viewModel.dispose);
 
-      int notificationCount = 0;
+      await viewModel.loadFavorites();
 
-      viewModel.addListener(() {
-        notificationCount++;
-      });
+      expect(viewModel.state, FavoriteState.empty);
+      expect(viewModel.isFavorite(sampleDevotional.id), isFalse);
 
-      expect(viewModel.isFavorite, isFalse);
+      expect(await viewModel.toggleFavorite(sampleDevotional), isTrue);
 
-      viewModel.toggleFavorite();
-      expect(viewModel.isFavorite, isTrue);
+      expect(viewModel.state, FavoriteState.success);
+      expect(viewModel.isFavorite(sampleDevotional.id), isTrue);
+      expect(viewModel.favorites.single.id, sampleDevotional.id);
+      expect(await service.isFavorite(sampleDevotional.id), isTrue);
 
-      viewModel.toggleFavorite();
-      expect(viewModel.isFavorite, isFalse);
+      expect(await viewModel.toggleFavorite(sampleDevotional), isTrue);
 
-      expect(notificationCount, 2);
+      expect(viewModel.state, FavoriteState.empty);
+      expect(viewModel.isFavorite(sampleDevotional.id), isFalse);
+      expect(viewModel.favorites, isEmpty);
+      expect(await service.isFavorite(sampleDevotional.id), isFalse);
     });
   });
 }

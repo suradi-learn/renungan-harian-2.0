@@ -18,6 +18,10 @@ class BibleReaderScreen extends StatefulWidget {
 }
 
 class _BibleReaderScreenState extends State<BibleReaderScreen> {
+  static const Color darkGreen = Color(0xFF00513C);
+  static const Color backgroundCream = Color(0xFFF8F5EE);
+  static const Color textColor = Color(0xFF263238);
+
   late final Future<List<Map<String, Object?>>> _versesFuture;
 
   @override
@@ -47,50 +51,89 @@ class _BibleReaderScreenState extends State<BibleReaderScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: backgroundCream,
+
+      // APP BAR
       appBar: AppBar(
         title: Text('${widget.book.name} ${widget.chapter}'),
-        backgroundColor: Colors.blue,
+        backgroundColor: darkGreen,
         foregroundColor: Colors.white,
       ),
 
+      // NAVIGASI ANTAR-PASAL
       bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
+        child: Container(
+          color: backgroundCream,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              OutlinedButton.icon(
-                onPressed: widget.chapter > 1
-                    ? () => _goToChapter(widget.chapter - 1)
-                    : null,
-                icon: const Icon(Icons.arrow_back),
-                label: const Text('Sebelumnya'),
+              // TOMBOL PASAL SEBELUMNYA
+              SizedBox(
+                width: 56,
+                height: 44,
+                child: OutlinedButton(
+                  onPressed: widget.chapter > 1
+                      ? () => _goToChapter(widget.chapter - 1)
+                      : null,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: darkGreen,
+                    padding: EdgeInsets.zero,
+                    side: const BorderSide(color: darkGreen),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Icon(Icons.arrow_back, size: 22),
+                ),
               ),
+
+              // INFORMASI PASAL
               Text(
                 'Pasal ${widget.chapter}',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: darkGreen,
+                ),
               ),
-              OutlinedButton.icon(
-                onPressed: widget.chapter < widget.book.chapterCount
-                    ? () => _goToChapter(widget.chapter + 1)
-                    : null,
-                icon: const Icon(Icons.arrow_forward),
-                label: const Text('Berikutnya'),
+
+              // TOMBOL PASAL BERIKUTNYA
+              SizedBox(
+                width: 56,
+                height: 44,
+                child: OutlinedButton(
+                  onPressed: widget.chapter < widget.book.chapterCount
+                      ? () => _goToChapter(widget.chapter + 1)
+                      : null,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: darkGreen,
+                    padding: EdgeInsets.zero,
+                    side: const BorderSide(color: darkGreen),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Icon(Icons.arrow_forward, size: 22),
+                ),
               ),
             ],
           ),
         ),
       ),
 
+      // ISI BACAAN ALKITAB
       body: FutureBuilder<List<Map<String, Object?>>>(
         future: _versesFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(color: darkGreen),
+            );
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return Center(child: Text('Gagal memuat ayat: ${snapshot.error}'));
           }
 
           final verses = snapshot.data ?? [];
@@ -101,18 +144,22 @@ class _BibleReaderScreenState extends State<BibleReaderScreen> {
 
           return Column(
             children: [
+              // JUDUL PASAL
               Padding(
                 padding: const EdgeInsets.all(20),
                 child: Text(
                   '${widget.book.name} ${widget.chapter} '
-                  '— ${verses.length} ayat',
+                  '\u2014 ${verses.length} ayat',
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
+                    color: darkGreen,
                   ),
                 ),
               ),
 
+              // DAFTAR AYAT
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.symmetric(
@@ -140,14 +187,19 @@ class _BibleReaderScreenState extends State<BibleReaderScreen> {
                               '$verseNumber',
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: Colors.blue,
+                                color: darkGreen,
                               ),
                             ),
                           ),
+
                           Expanded(
                             child: Text(
                               verseText,
-                              style: const TextStyle(fontSize: 17, height: 1.6),
+                              style: const TextStyle(
+                                fontSize: 17,
+                                height: 1.6,
+                                color: textColor,
+                              ),
                             ),
                           ),
                         ],

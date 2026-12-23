@@ -305,7 +305,9 @@ void main() {
       await openDay(tester);
       await openChapter(tester, 'Kejadian 1', 31);
 
-      await tester.tap(find.text('Berikutnya'));
+      await tester.tap(
+        find.widgetWithIcon(OutlinedButton, Icons.arrow_forward),
+      );
 
       await waitForText(tester, 'Kejadian 2 — 25 ayat');
 
@@ -318,7 +320,7 @@ void main() {
       await openDay(tester);
       await openChapter(tester, 'Kejadian 2', 25);
 
-      await tester.tap(find.text('Sebelumnya'));
+      await tester.tap(find.widgetWithIcon(OutlinedButton, Icons.arrow_back));
 
       await waitForText(tester, 'Kejadian 1 — 31 ayat');
 
@@ -334,7 +336,7 @@ void main() {
       await openChapter(tester, 'Kejadian 1', 31);
 
       final buttonFinder = find.ancestor(
-        of: find.text('Sebelumnya'),
+        of: find.byIcon(Icons.arrow_back),
         matching: find.byType(OutlinedButton),
       );
 
